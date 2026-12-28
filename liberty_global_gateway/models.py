@@ -13,10 +13,10 @@ consumers (e.g. a Home Assistant sensor) don't leak it by accident.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any
 
 
-def _num(value: Any) -> Optional[float]:
+def _num(value: Any) -> float | None:
     """Best-effort float conversion; ``None``/``""`` -> ``None``."""
     if value is None or value == "":
         return None
@@ -26,13 +26,13 @@ def _num(value: Any) -> Optional[float]:
         return None
 
 
-def _int(value: Any) -> Optional[int]:
+def _int(value: Any) -> int | None:
     """Best-effort int conversion; ``None``/``""`` -> ``None``."""
     num = _num(value)
     return int(num) if num is not None else None
 
 
-def _bool(value: Any) -> Optional[bool]:
+def _bool(value: Any) -> bool | None:
     """Best-effort bool conversion tolerant of ``"true"``/``"false"`` strings."""
     if isinstance(value, bool):
         return value
@@ -54,21 +54,21 @@ class Localization:
     useful for discovery, before any password is asked for.
     """
 
-    skin: Optional[str]
+    skin: str | None
     """Operator identifier, e.g. ``"ziggo"``. See
     :data:`~liberty_global_gateway.constants.KNOWN_SKINS`."""
 
-    product_name: Optional[str]
+    product_name: str | None
     """The operator's marketing name, e.g. ``"SmartWifi modem"``."""
 
-    model_name: Optional[str]
+    model_name: str | None
     """Hardware model, e.g. ``"F3896LG"``. See
     :data:`~liberty_global_gateway.constants.KNOWN_MODELS`."""
 
     raw: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def from_api(cls, payload: dict[str, Any]) -> "Localization":
+    def from_api(cls, payload: dict[str, Any]) -> Localization:
         """Build from a ``/system/localization`` payload."""
         loc = (payload or {}).get("localization") or {}
         return cls(
@@ -79,7 +79,7 @@ class Localization:
         )
 
     @property
-    def brand(self) -> Optional[str]:
+    def brand(self) -> str | None:
         """The operator's display name, e.g. ``"Ziggo"``.
 
         Falls back to a title-cased version of :attr:`skin` for operators the
@@ -92,7 +92,7 @@ class Localization:
         return KNOWN_SKINS.get(self.skin, self.skin.replace("_", " ").title())
 
     @property
-    def generation(self) -> Optional[str]:
+    def generation(self) -> str | None:
         """Hardware generation (``mv1``/``mv2+``/``mv3``), if the model is known."""
         if not self.model_name:
             return None
@@ -116,13 +116,13 @@ class Localization:
 class SystemInfo:
     """Basic model / firmware identification (``/system/info``)."""
 
-    model_name: Optional[str]
-    software_version: Optional[str]
-    hardware_version: Optional[str]
+    model_name: str | None
+    software_version: str | None
+    hardware_version: str | None
     raw: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def from_api(cls, payload: dict[str, Any]) -> "SystemInfo":
+    def from_api(cls, payload: dict[str, Any]) -> SystemInfo:
         """Build from a ``/system/info`` payload."""
         info = (payload or {}).get("info") or {}
         return cls(
@@ -137,11 +137,11 @@ class SystemInfo:
 class ModemMode:
     """Router vs. bridge mode (``/system/modemmode``)."""
 
-    bridge_mode: Optional[bool]
+    bridge_mode: bool | None
     raw: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def from_api(cls, payload: dict[str, Any]) -> "ModemMode":
+    def from_api(cls, payload: dict[str, Any]) -> ModemMode:
         """Build from a ``/system/modemmode`` payload."""
         mode = (payload or {}).get("modemmode") or {}
         return cls(bridge_mode=_bool(mode.get("enable")), raw=payload or {})
@@ -151,13 +151,13 @@ class ModemMode:
 class LanInfo:
     """LAN IPv4 configuration (``/network/ipv4/info``)."""
 
-    lan_ip: Optional[str]
-    lan_subnet: Optional[str]
-    lan_subnet_mask: Optional[str]
+    lan_ip: str | None
+    lan_subnet: str | None
+    lan_subnet_mask: str | None
     raw: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def from_api(cls, payload: dict[str, Any]) -> "LanInfo":
+    def from_api(cls, payload: dict[str, Any]) -> LanInfo:
         """Build from a ``/network/ipv4/info`` payload."""
         info = (payload or {}).get("info") or {}
         return cls(
@@ -172,12 +172,12 @@ class LanInfo:
 class Ipv6Info:
     """LAN IPv6 delegated prefix (``/network/ipv6/info``)."""
 
-    prefix_address: Optional[str]
-    prefix_length: Optional[int]
+    prefix_address: str | None
+    prefix_length: int | None
     raw: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def from_api(cls, payload: dict[str, Any]) -> "Ipv6Info":
+    def from_api(cls, payload: dict[str, Any]) -> Ipv6Info:
         """Build from a ``/network/ipv6/info`` payload."""
         info = (payload or {}).get("info") or {}
         return cls(
@@ -191,15 +191,15 @@ class Ipv6Info:
 class CableModemState:
     """DOCSIS cable-modem registration state (``/cablemodem/state``)."""
 
-    status: Optional[str]
-    service_status: Optional[str]
-    docsis_version: Optional[str]
-    mac_address: Optional[str]
-    serial_number: Optional[str]
-    uptime: Optional[int]
-    access_allowed: Optional[bool]
-    max_cpes: Optional[int]
-    baseline_privacy_enabled: Optional[bool]
+    status: str | None
+    service_status: str | None
+    docsis_version: str | None
+    mac_address: str | None
+    serial_number: str | None
+    uptime: int | None
+    access_allowed: bool | None
+    max_cpes: int | None
+    baseline_privacy_enabled: bool | None
     raw: dict[str, Any] = field(default_factory=dict)
 
     @property
@@ -208,7 +208,7 @@ class CableModemState:
         return (self.status or "").lower() == "operational"
 
     @classmethod
-    def from_api(cls, payload: dict[str, Any]) -> "CableModemState":
+    def from_api(cls, payload: dict[str, Any]) -> CableModemState:
         """Build from a ``/cablemodem/state`` payload."""
         cm = (payload or {}).get("cablemodem") or {}
         return cls(
@@ -229,20 +229,20 @@ class CableModemState:
 class DownstreamChannel:
     """A single DOCSIS downstream channel (``/cablemodem/downstream``)."""
 
-    channel_id: Optional[int]
-    channel_type: Optional[str]
-    frequency: Optional[int]
-    power: Optional[float]
-    snr: Optional[float]
-    rx_mer: Optional[float]
-    modulation: Optional[str]
-    corrected_errors: Optional[int]
-    uncorrected_errors: Optional[int]
-    lock_status: Optional[bool]
+    channel_id: int | None
+    channel_type: str | None
+    frequency: int | None
+    power: float | None
+    snr: float | None
+    rx_mer: float | None
+    modulation: str | None
+    corrected_errors: int | None
+    uncorrected_errors: int | None
+    lock_status: bool | None
     raw: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def from_api(cls, payload: dict[str, Any]) -> "DownstreamChannel":
+    def from_api(cls, payload: dict[str, Any]) -> DownstreamChannel:
         """Build from one ``downstream.channels`` entry."""
         return cls(
             channel_id=_int(payload.get("channelId")),
@@ -267,20 +267,20 @@ class UpstreamChannel:
     ``None`` on SC-QAM channels and vice versa.
     """
 
-    channel_id: Optional[int]
-    channel_type: Optional[str]
-    frequency: Optional[int]
-    power: Optional[float]
-    modulation: Optional[str]
-    symbol_rate: Optional[int]
-    channel_width: Optional[int]
-    lock_status: Optional[bool]
-    t3_timeout: Optional[int]
-    t4_timeout: Optional[int]
+    channel_id: int | None
+    channel_type: str | None
+    frequency: int | None
+    power: float | None
+    modulation: str | None
+    symbol_rate: int | None
+    channel_width: int | None
+    lock_status: bool | None
+    t3_timeout: int | None
+    t4_timeout: int | None
     raw: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def from_api(cls, payload: dict[str, Any]) -> "UpstreamChannel":
+    def from_api(cls, payload: dict[str, Any]) -> UpstreamChannel:
         """Build from one ``upstream.channels`` entry."""
         return cls(
             channel_id=_int(payload.get("channelId")),
@@ -305,21 +305,21 @@ class ServiceFlow:
     downstream/upstream flows give the effective plan speed.
     """
 
-    service_flow_id: Optional[int]
-    direction: Optional[str]
-    max_traffic_rate: Optional[int]
-    max_traffic_burst: Optional[int]
-    min_reserved_rate: Optional[int]
-    schedule_type: Optional[str]
+    service_flow_id: int | None
+    direction: str | None
+    max_traffic_rate: int | None
+    max_traffic_burst: int | None
+    min_reserved_rate: int | None
+    schedule_type: str | None
     raw: dict[str, Any] = field(default_factory=dict)
 
     @property
-    def max_traffic_rate_mbps(self) -> Optional[float]:
+    def max_traffic_rate_mbps(self) -> float | None:
         """``max_traffic_rate`` expressed in Mbit/s."""
         return round(self.max_traffic_rate / 1_000_000, 1) if self.max_traffic_rate else None
 
     @classmethod
-    def from_api(cls, payload: dict[str, Any]) -> "ServiceFlow":
+    def from_api(cls, payload: dict[str, Any]) -> ServiceFlow:
         """Build from one ``serviceFlows`` entry."""
         flow = (payload or {}).get("serviceFlow") or payload or {}
         return cls(
@@ -342,18 +342,18 @@ class WifiConfig:
     """
 
     band: str
-    enable: Optional[bool]
-    ssid: Optional[str]
-    broadcast_ssid: Optional[bool]
-    security_type: Optional[str]
-    encryption_type: Optional[str]
-    channel_number: Optional[int]
-    channel_width: Optional[str]
-    mode: Optional[str]
+    enable: bool | None
+    ssid: str | None
+    broadcast_ssid: bool | None
+    security_type: str | None
+    encryption_type: str | None
+    channel_number: int | None
+    channel_width: str | None
+    mode: str | None
     raw: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def from_api(cls, band: str, payload: dict[str, Any]) -> "WifiConfig":
+    def from_api(cls, band: str, payload: dict[str, Any]) -> WifiConfig:
         """Build from a ``/wifi/<band>/config`` payload."""
         config = (payload or {}).get("config") or {}
         ssid = config.get("ssid") or {}
@@ -377,8 +377,8 @@ class WifiState:
     """Operational state of one Wi-Fi band (``/wifi/band{2,5}g/state``)."""
 
     band: str
-    enable: Optional[bool]
-    status: Optional[str]
+    enable: bool | None
+    status: str | None
     raw: dict[str, Any] = field(default_factory=dict)
 
     @property
@@ -387,7 +387,7 @@ class WifiState:
         return (self.status or "").lower() == "up"
 
     @classmethod
-    def from_api(cls, band: str, payload: dict[str, Any]) -> "WifiState":
+    def from_api(cls, band: str, payload: dict[str, Any]) -> WifiState:
         """Build from a ``/wifi/<band>/state`` payload."""
         state = (payload or {}).get("state") or {}
         return cls(
@@ -402,13 +402,13 @@ class WifiState:
 class EventLogEntry:
     """One entry from the cable-modem event log (``/cablemodem/eventlog``)."""
 
-    time: Optional[str]
-    priority: Optional[str]
-    message: Optional[str]
+    time: str | None
+    priority: str | None
+    message: str | None
     raw: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def from_api(cls, payload: dict[str, Any]) -> "EventLogEntry":
+    def from_api(cls, payload: dict[str, Any]) -> EventLogEntry:
         """Build from one ``eventlog`` entry."""
         return cls(
             time=payload.get("time"),
@@ -422,12 +422,12 @@ class EventLogEntry:
 class Registration:
     """DOCSIS registration summary (``/cablemodem/registration``)."""
 
-    registration_complete: Optional[bool]
-    downstream_locked: Optional[bool]
+    registration_complete: bool | None
+    downstream_locked: bool | None
     raw: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def from_api(cls, payload: dict[str, Any]) -> "Registration":
+    def from_api(cls, payload: dict[str, Any]) -> Registration:
         """Build from a ``/cablemodem/registration`` payload."""
         reg = (payload or {}).get("registration") or {}
         return cls(
@@ -441,20 +441,20 @@ class Registration:
 class Provisioning:
     """WAN/provisioning info (``/system/gateway/provisioning``)."""
 
-    mode: Optional[str]
-    wan_mac: Optional[str]
-    ipv4_address: Optional[str]
-    ipv4_gateway: Optional[str]
+    mode: str | None
+    wan_mac: str | None
+    ipv4_address: str | None
+    ipv4_gateway: str | None
     ipv4_dns: list[str] = field(default_factory=list)
-    ipv4_lease_time: Optional[int] = None
-    ipv6_global_address: Optional[str] = None
-    ipv6_gateway: Optional[str] = None
+    ipv4_lease_time: int | None = None
+    ipv6_global_address: str | None = None
+    ipv6_gateway: str | None = None
     ipv6_dns: list[str] = field(default_factory=list)
-    dslite_enabled: Optional[bool] = None
+    dslite_enabled: bool | None = None
     raw: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def from_api(cls, payload: dict[str, Any]) -> "Provisioning":
+    def from_api(cls, payload: dict[str, Any]) -> Provisioning:
         p = (payload or {}).get("provisioning") or {}
         v4 = p.get("ipv4") or {}
         v6 = p.get("ipv6") or {}
@@ -477,12 +477,12 @@ class Provisioning:
 class Led:
     """Front-panel LED settings (``/network/ledlight``)."""
 
-    brightness: Optional[int]
-    automode: Optional[bool]
+    brightness: int | None
+    automode: bool | None
     raw: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def from_api(cls, payload: dict[str, Any]) -> "Led":
+    def from_api(cls, payload: dict[str, Any]) -> Led:
         v = (payload or {}).get("value") or {}
         return cls(brightness=_int(v.get("brightness")),
                    automode=_bool(v.get("automode")), raw=payload or {})
@@ -492,15 +492,15 @@ class Led:
 class DhcpServer:
     """LAN DHCP server config (``/network/ipv4/dhcp``)."""
 
-    enabled: Optional[bool]
-    min_address: Optional[str]
-    max_address: Optional[str]
-    subnet_mask: Optional[str]
-    lease_time: Optional[int]
+    enabled: bool | None
+    min_address: str | None
+    max_address: str | None
+    subnet_mask: str | None
+    lease_time: int | None
     raw: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def from_api(cls, payload: dict[str, Any]) -> "DhcpServer":
+    def from_api(cls, payload: dict[str, Any]) -> DhcpServer:
         d = (payload or {}).get("dhcp") or {}
         return cls(
             enabled=_bool(d.get("enable")),
@@ -516,11 +516,11 @@ class DhcpServer:
 class SoftwareUpdate:
     """Firmware update status (``/system/softwareupdate``)."""
 
-    status: Optional[str]
+    status: str | None
     raw: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def from_api(cls, payload: dict[str, Any]) -> "SoftwareUpdate":
+    def from_api(cls, payload: dict[str, Any]) -> SoftwareUpdate:
         return cls(status=((payload or {}).get("softwareUpdate") or {}).get("status"),
                    raw=payload or {})
 
@@ -529,12 +529,12 @@ class SoftwareUpdate:
 class Dmz:
     """DMZ config (``/network/ipv4/dmz``)."""
 
-    enabled: Optional[bool]
-    internal_ip: Optional[str]
+    enabled: bool | None
+    internal_ip: str | None
     raw: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def from_api(cls, payload: dict[str, Any]) -> "Dmz":
+    def from_api(cls, payload: dict[str, Any]) -> Dmz:
         d = (payload or {}).get("dmz") or {}
         return cls(enabled=_bool(d.get("enable")),
                    internal_ip=d.get("internalIp") or d.get("internalIpAddress"),
@@ -545,11 +545,11 @@ class Dmz:
 class Firewall:
     """Firewall config (``/network/ipv4/firewall`` or ipv6)."""
 
-    enabled: Optional[bool]
+    enabled: bool | None
     raw: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def from_api(cls, payload: dict[str, Any]) -> "Firewall":
+    def from_api(cls, payload: dict[str, Any]) -> Firewall:
         f = (payload or {}).get("firewall") or {}
         # Firmware exposes this variously; treat a disabled/off security level as off.
         enabled = f.get("enable")
@@ -568,12 +568,12 @@ class GuestWifiConfig:
     """
 
     band: str
-    enabled: Optional[bool]
-    ssid: Optional[str]
+    enabled: bool | None
+    ssid: str | None
     raw: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def from_api(cls, band: str, payload: dict[str, Any]) -> "GuestWifiConfig":
+    def from_api(cls, band: str, payload: dict[str, Any]) -> GuestWifiConfig:
         cfg = (payload or {}).get("config") or {}
         ssid = (cfg.get("ssid") or {}).get("ssid")
         return cls(band=band, enabled=_bool(cfg.get("enable")), ssid=ssid,
@@ -584,16 +584,16 @@ class GuestWifiConfig:
 class PortForwardRule:
     """One port-forwarding rule (``/network/portforwarding``)."""
 
-    id: Optional[int]
-    enabled: Optional[bool]
-    protocol: Optional[str]
-    external_start_port: Optional[int]
-    external_end_port: Optional[int]
-    local_address: Optional[str]
+    id: int | None
+    enabled: bool | None
+    protocol: str | None
+    external_start_port: int | None
+    external_end_port: int | None
+    local_address: str | None
     raw: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def from_api(cls, payload: dict[str, Any]) -> "PortForwardRule":
+    def from_api(cls, payload: dict[str, Any]) -> PortForwardRule:
         r = (payload or {}).get("rule") or {}
         return cls(
             id=_int(payload.get("id")),
@@ -610,12 +610,12 @@ class PortForwardRule:
 class ReservedIp:
     """A static DHCP reservation (``/network/reservedipaddresses``)."""
 
-    mac_address: Optional[str]
-    ip_address: Optional[str]
+    mac_address: str | None
+    ip_address: str | None
     raw: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def from_api(cls, payload: dict[str, Any]) -> "ReservedIp":
+    def from_api(cls, payload: dict[str, Any]) -> ReservedIp:
         return cls(mac_address=payload.get("macAddress"),
                    ip_address=payload.get("ipAddress"), raw=payload or {})
 
@@ -624,13 +624,13 @@ class ReservedIp:
 class MtaLine:
     """A telephony (MTA) line (``/mta/lines``)."""
 
-    id: Optional[int]
-    enabled: Optional[bool]
-    operational: Optional[bool]
+    id: int | None
+    enabled: bool | None
+    operational: bool | None
     raw: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def from_api(cls, payload: dict[str, Any]) -> "MtaLine":
+    def from_api(cls, payload: dict[str, Any]) -> MtaLine:
         line = (payload or {}).get("line") or {}
         return cls(id=_int(payload.get("id")), enabled=_bool(line.get("enable")),
                    operational=_bool(line.get("operational")), raw=payload or {})
@@ -640,29 +640,29 @@ class MtaLine:
 class Host:
     """A device seen by the router's DHCP/association table (``/network/hosts``)."""
 
-    mac_address: Optional[str]
-    hostname: Optional[str]
-    device_name: Optional[str]
-    device_type: Optional[str]
-    interface: Optional[str]
-    connected: Optional[bool]
-    ip_address: Optional[str]
-    ipv6_address: Optional[str]
-    lease_time_remaining: Optional[int]
-    speed: Optional[float]
-    band: Optional[str]
-    ssid: Optional[str]
-    rssi: Optional[int]
-    ethernet_port: Optional[int]
+    mac_address: str | None
+    hostname: str | None
+    device_name: str | None
+    device_type: str | None
+    interface: str | None
+    connected: bool | None
+    ip_address: str | None
+    ipv6_address: str | None
+    lease_time_remaining: int | None
+    speed: float | None
+    band: str | None
+    ssid: str | None
+    rssi: int | None
+    ethernet_port: int | None
     raw: dict[str, Any] = field(default_factory=dict)
 
     @property
-    def name(self) -> Optional[str]:
+    def name(self) -> str | None:
         """Best display name: explicit device name, else hostname, else MAC."""
         return self.device_name or self.hostname or self.mac_address
 
     @classmethod
-    def from_api(cls, payload: dict[str, Any]) -> "Host":
+    def from_api(cls, payload: dict[str, Any]) -> Host:
         """Build from one ``hosts.hosts`` entry."""
         config = (payload or {}).get("config") or {}
         wifi = config.get("wifi") or {}

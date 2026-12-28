@@ -9,7 +9,6 @@ get their own type.
 
 from __future__ import annotations
 
-from typing import Optional
 
 
 class GatewayError(Exception):
@@ -26,8 +25,8 @@ class GatewayAPIError(GatewayError):
     def __init__(
         self,
         message: str,
-        status_code: Optional[int] = None,
-        error_code: Optional[int] = None,
+        status_code: int | None = None,
+        error_code: int | None = None,
     ):
         super().__init__(message)
         self.status_code = status_code
@@ -53,7 +52,7 @@ class GatewayLockoutError(GatewayAuthError):
     available.
     """
 
-    def __init__(self, message: str, lockout_time: Optional[int] = None):
+    def __init__(self, message: str, lockout_time: int | None = None):
         super().__init__(message)
         self.lockout_time = lockout_time
 

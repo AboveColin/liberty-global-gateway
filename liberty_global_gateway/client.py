@@ -34,8 +34,7 @@ identifies a gateway from ``/rest/v1/system/localization`` alone.
 
 from __future__ import annotations
 
-import asyncio
-from typing import Any, Optional
+from typing import Any
 
 import aiohttp
 
@@ -88,7 +87,7 @@ from .models import (
 )
 
 
-def _as_bool(value: Any) -> Optional[bool]:
+def _as_bool(value: Any) -> bool | None:
     """Coerce an API truthy/falsey value to bool, preserving None."""
     if value is None:
         return None
@@ -102,12 +101,12 @@ def _as_bool(value: Any) -> Optional[bool]:
 async def probe(
     host: str,
     *,
-    session: Optional[aiohttp.ClientSession] = None,
+    session: aiohttp.ClientSession | None = None,
     port: int = DEFAULT_PORT,
     scheme: str = DEFAULT_SCHEME,
     verify_ssl: bool = False,
     timeout: float = PROBE_TIMEOUT,
-) -> Optional[Localization]:
+) -> Localization | None:
     """Identify a Liberty Global gateway at ``host`` without credentials.
 
     ``/rest/v1/system/localization`` is served unauthenticated, so this can
@@ -138,7 +137,7 @@ async def probe(
                 body = await resp.json(content_type=None)
             except (aiohttp.ContentTypeError, ValueError):
                 return None
-    except (asyncio.TimeoutError, aiohttp.ClientError, OSError):
+    except (TimeoutError, aiohttp.ClientError, OSError):
         return None
     finally:
         if own_session:
@@ -162,7 +161,7 @@ class LibertyGatewayClient:
         host: str,
         password: str,
         *,
-        session: Optional[aiohttp.ClientSession] = None,
+        session: aiohttp.ClientSession | None = None,
         port: int = DEFAULT_PORT,
         scheme: str = DEFAULT_SCHEME,
         verify_ssl: bool = False,
@@ -175,7 +174,7 @@ class LibertyGatewayClient:
         self._host = host
         self._base_url = f"{scheme}://{host}:{port}"
         self._timeout = timeout
-        self._ssl: Optional[bool] = None if verify_ssl else False
+        self._ssl: bool | None = None if verify_ssl else False
         self._owns_session = session is None
         self._session = session or aiohttp.ClientSession()
         self._auth = AuthManager(
@@ -194,9 +193,9 @@ class LibertyGatewayClient:
         host: str,
         password: str,
         *,
-        session: Optional[aiohttp.ClientSession] = None,
+        session: aiohttp.ClientSession | None = None,
         **kwargs: Any,
-    ) -> "LibertyGatewayClient":
+    ) -> LibertyGatewayClient:
         """Alias for the constructor, mirroring the sibling ``basicfit`` client."""
         return cls(host, password, session=session, **kwargs)
 
@@ -233,7 +232,7 @@ class LibertyGatewayClient:
         if self._owns_session and not self._session.closed:
             await self._session.close()
 
-    async def __aenter__(self) -> "LibertyGatewayClient":
+    async def __aenter__(self) -> LibertyGatewayClient:
         return self
 
     async def __aexit__(self, *exc: Any) -> None:
@@ -298,7 +297,7 @@ class LibertyGatewayClient:
                 except (aiohttp.ContentTypeError, ValueError):
                     body = None
                 return resp.status, body
-        except asyncio.TimeoutError as err:
+        except TimeoutError as err:
             raise GatewayNetworkError(f"request to {path} timed out") from err
         except aiohttp.ClientError as err:
             raise GatewayNetworkError(f"request to {path} failed: {err}") from err
@@ -417,7 +416,7 @@ class LibertyGatewayClient:
             BAND_5G: await self.get_guest_wifi_config(BAND_5G),
         }
 
-    async def get_smart_wifi(self) -> Optional[bool]:
+    async def get_smart_wifi(self) -> bool | None:
         """Whether Smart Wi-Fi (band steering) is enabled."""
         data = await self._get("/wifi/smartmode")
         return _as_bool(((data or {}).get("smartmode") or {}).get("enable"))
@@ -440,7 +439,7 @@ class LibertyGatewayClient:
 
     # -- network features -----------------------------------------------------
 
-    async def get_upnp(self) -> Optional[bool]:
+    async def get_upnp(self) -> bool | None:
         """Whether UPnP IGD is enabled."""
         data = await self._get("/network/upnp")
         return _as_bool(((data or {}).get("upnp") or {}).get("enable"))
@@ -481,7 +480,7 @@ class LibertyGatewayClient:
         """Front-panel LED brightness/auto settings."""
         return Led.from_api(await self._get("/network/ledlight"))
 
-    async def get_wps_enabled(self, band: str) -> Optional[bool]:
+    async def get_wps_enabled(self, band: str) -> bool | None:
         """Whether WPS is enabled for a band."""
         band = self._check_band(band)
         data = await self._get(f"/wifi/{band}/wps/config")
@@ -510,8 +509,8 @@ class LibertyGatewayClient:
         """Enable or disable UPnP IGD."""
         await self._put("/network/upnp", {"upnp": {"enable": bool(enable)}})
 
-    async def set_led(self, *, brightness: Optional[int] = None,
-                      automode: Optional[bool] = None) -> None:
+    async def set_led(self, *, brightness: int | None = None,
+                      automode: bool | None = None) -> None:
         """Set the front-panel LED brightness (0-100) and/or auto mode.
 
         Only the given fields change; the rest keep their current values. The

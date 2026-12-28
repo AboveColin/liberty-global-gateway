@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import asyncio
 import time
-from typing import Optional
 
 import aiohttp
 
@@ -41,7 +40,7 @@ class AuthManager:
         base_url: str,
         password: str,
         *,
-        ssl: Optional[bool] = False,
+        ssl: bool | None = False,
         timeout: int = DEFAULT_TIMEOUT,
     ) -> None:
         self._session = session
@@ -49,23 +48,23 @@ class AuthManager:
         self._password = password
         self._ssl = ssl
         self._timeout = timeout
-        self._token: Optional[str] = None
-        self._user_id: Optional[int] = None
-        self._obtained_at: Optional[float] = None
+        self._token: str | None = None
+        self._user_id: int | None = None
+        self._obtained_at: float | None = None
         self._lock = asyncio.Lock()
 
     @property
-    def token(self) -> Optional[str]:
+    def token(self) -> str | None:
         """The current bearer token, or ``None`` if not logged in."""
         return self._token
 
     @property
-    def user_id(self) -> Optional[int]:
+    def user_id(self) -> int | None:
         """The user id returned at login (``3`` / "regular" on stock firmware)."""
         return self._user_id
 
     @property
-    def obtained_at(self) -> Optional[float]:
+    def obtained_at(self) -> float | None:
         """``time.time()`` when the current token was obtained."""
         return self._obtained_at
 
@@ -186,7 +185,7 @@ class AuthManager:
                 except (aiohttp.ContentTypeError, ValueError):
                     data = None
                 return resp.status, data
-        except asyncio.TimeoutError as err:
+        except TimeoutError as err:
             raise GatewayNetworkError(f"request to {path} timed out") from err
         except aiohttp.ClientError as err:
             raise GatewayNetworkError(f"request to {path} failed: {err}") from err
